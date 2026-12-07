@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const { validatePatch } = require("../agent/validator");
 const { generatePatch } = require("../agent/patchGenerator");
 const AgentRun = require("../models/AgentRun");
@@ -6,6 +7,10 @@ const Scan = require("../models/Scan");
 
 async function requestFix(req, res) {
   const issueId = req.params.id || req.params.issueId || req.body.issueId;
+  if (!mongoose.isValidObjectId(issueId)) {
+    return res.status(400).json({ error: { message: "Invalid issue ID" } });
+  }
+
   const issue = await Issue.findById(issueId);
   if (!issue) {
     return res.status(404).json({ error: { message: "Issue not found" } });
@@ -41,6 +46,7 @@ async function requestFix(req, res) {
       proposedContent: updatedRun.proposedContent,
       diff: updatedRun.diff || updatedRun.proposedContent,
       pullRequestUrl: updatedRun.pullRequestUrl || null,
+      errorMessage: updatedRun.errorMessage || null,
     });
   } catch (err) {
     console.error("Fix generation error:", err.message);
@@ -81,6 +87,10 @@ async function validateFix(req, res) {
 
 async function createPullRequest(req, res) {
   const { agentRunId } = req.params;
+  if (!mongoose.isValidObjectId(agentRunId)) {
+    return res.status(400).json({ error: { message: "Invalid agentRunId" } });
+  }
+
   const agentRun = await AgentRun.findById(agentRunId);
   if (!agentRun) {
     return res.status(404).json({ error: { message: "Agent run not found" } });
@@ -92,6 +102,15 @@ async function createPullRequest(req, res) {
       pullRequestUrl: agentRun.pullRequestUrl,
       status: agentRun.status,
       alreadyCreated: true,
+    });
+  }
+
+  if (!process.env.GITHUB_TOKEN || !process.env.GITHUB_TOKEN.trim()) {
+    return res.status(400).json({
+      error: {
+        message:
+          "GITHUB_TOKEN is missing in backend/.env. Add a GitHub Personal Access Token (with 'repo' permission) and restart the backend server to open Pull Requests.",
+      },
     });
   }
 
