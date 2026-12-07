@@ -24,6 +24,7 @@ export default function IssueCard({
   handleGenerateFix,
   isGeneratingFix,
   fixData,
+  issueError,
   handleValidate,
   isValidating,
   validationData,
@@ -228,7 +229,7 @@ export default function IssueCard({
 
             <button
               className="btn-sandbox-validate"
-              onClick={() => handleValidate(fixData.agentRunId)}
+              onClick={() => handleValidate(fixData.agentRunId, issue._id)}
               disabled={isValidating}
             >
               {isValidating ? (
@@ -297,7 +298,7 @@ export default function IssueCard({
                   className="btn-view-pr"
                 >
                   <ExternalLink size={14} />
-                  <span>Open Pull Request #{(prData?.pullRequestUrl || validationData?.pullRequestUrl || fixData?.pullRequestUrl).split("/").pop()} on GitHub</span>
+                  <span>Open Pull Request #{(prData?.pullRequestUrl || validationData?.pullRequestUrl || fixData?.pullRequestUrl || "").split("/").pop()} on GitHub</span>
                 </a>
               </div>
             </div>
@@ -317,7 +318,7 @@ export default function IssueCard({
 
               <button
                 className="btn-create-pr"
-                onClick={() => handleCreatePR && handleCreatePR(fixData.agentRunId)}
+                onClick={() => handleCreatePR && handleCreatePR(fixData.agentRunId, issue._id)}
                 disabled={isCreatingPR}
               >
                 {isCreatingPR ? (
@@ -352,6 +353,23 @@ export default function IssueCard({
         >
           <strong>Automatic Fix Blocked:</strong>{" "}
           {fixData.errorMessage || fixData.reasoning || "File path missing or unsafe action flagged by security policy."}
+        </div>
+      )}
+
+      {/* Inline API/Generation error message */}
+      {issueError && (
+        <div
+          style={{
+            marginTop: "0.75rem",
+            padding: "0.75rem",
+            borderRadius: "6px",
+            background: "var(--high-bg)",
+            border: "1px solid var(--high-border)",
+            fontSize: "0.85rem",
+            color: "var(--high-text)",
+          }}
+        >
+          <strong>Action Failed:</strong> {issueError}
         </div>
       )}
 
