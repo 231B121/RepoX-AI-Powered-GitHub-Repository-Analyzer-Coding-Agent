@@ -19,6 +19,7 @@ export default function IssuesExplorer({
   handleGenerateFix,
   generatingFixId,
   fixesByIssue,
+  issueErrors = {},
   handleValidate,
   validatingByRunId,
   validationsByRunId,
@@ -226,6 +227,7 @@ export default function IssuesExplorer({
                         handleGenerateFix={handleGenerateFix}
                         isGeneratingFix={generatingFixId === issue._id}
                         fixData={fixData}
+                        issueError={issueErrors[issue._id]}
                         handleValidate={handleValidate}
                         isValidating={isValidating}
                         validationData={validationData}
@@ -260,6 +262,7 @@ export default function IssuesExplorer({
                 handleGenerateFix={handleGenerateFix}
                 isGeneratingFix={generatingFixId === issue._id}
                 fixData={fixData}
+                issueError={issueErrors[issue._id]}
                 handleValidate={handleValidate}
                 isValidating={isValidating}
                 validationData={validationData}
