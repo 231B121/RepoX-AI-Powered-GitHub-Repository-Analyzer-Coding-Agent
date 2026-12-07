@@ -26,6 +26,7 @@ function App() {
   // AI Fix Generator State (mapped by issueId)
   const [generatingFixId, setGeneratingFixId] = useState(null);
   const [fixesByIssue, setFixesByIssue] = useState({});
+  const [issueErrors, setIssueErrors] = useState({});
 
   // Sandbox Validation State (mapped by agentRunId)
   const [validatingByRunId, setValidatingByRunId] = useState({});
@@ -49,6 +50,7 @@ function App() {
     setScanId(null);
     setScan(null);
     setFixesByIssue({});
+    setIssueErrors({});
     setValidationsByRunId({});
     setCreatingPRByRunId({});
     setPrsByRunId({});
@@ -155,6 +157,7 @@ function App() {
   async function handleExplain(issueId) {
     setExplainingIssueId(issueId);
     setError(null);
+    setIssueErrors((prev) => ({ ...prev, [issueId]: null }));
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/issues/${issueId}/analyze`, {
@@ -163,7 +166,9 @@ function App() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error?.message || "Could not analyze issue with AI");
+        const msg = data.error?.message || "Could not analyze issue with AI";
+        setError(msg);
+        setIssueErrors((prev) => ({ ...prev, [issueId]: msg }));
         return;
       }
 
@@ -178,7 +183,9 @@ function App() {
         };
       });
     } catch {
-      setError("Could not reach backend for AI explanation");
+      const msg = "Could not reach backend for AI explanation";
+      setError(msg);
+      setIssueErrors((prev) => ({ ...prev, [issueId]: msg }));
     } finally {
       setExplainingIssueId(null);
     }
@@ -188,6 +195,7 @@ function App() {
   async function handleGenerateFix(issueId) {
     setGeneratingFixId(issueId);
     setError(null);
+    setIssueErrors((prev) => ({ ...prev, [issueId]: null }));
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/issues/${issueId}/fix`, {
@@ -196,7 +204,9 @@ function App() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error?.message || "Could not generate fix for this issue");
+        const msg = data.error?.message || "Could not generate fix for this issue";
+        setError(msg);
+        setIssueErrors((prev) => ({ ...prev, [issueId]: msg }));
         return;
       }
 
@@ -205,18 +215,23 @@ function App() {
         [issueId]: data,
       }));
     } catch {
-      setError("Could not reach backend to generate fix");
+      const msg = "Could not reach backend to generate fix";
+      setError(msg);
+      setIssueErrors((prev) => ({ ...prev, [issueId]: msg }));
     } finally {
       setGeneratingFixId(null);
     }
   }
 
   // Validate AI Fix in Sandbox Runner
-  async function handleValidate(agentRunId) {
+  async function handleValidate(agentRunId, issueId) {
     if (!agentRunId) return;
 
     setValidatingByRunId((prev) => ({ ...prev, [agentRunId]: true }));
     setError(null);
+    if (issueId) {
+      setIssueErrors((prev) => ({ ...prev, [issueId]: null }));
+    }
 
     try {
       const res = await fetch(
@@ -226,7 +241,9 @@ function App() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error?.message || "Could not validate fix in sandbox");
+        const msg = data.error?.message || "Could not validate fix in sandbox";
+        setError(msg);
+        if (issueId) setIssueErrors((prev) => ({ ...prev, [issueId]: msg }));
         return;
       }
 
@@ -235,18 +252,23 @@ function App() {
         [agentRunId]: data,
       }));
     } catch {
-      setError("Could not reach backend to validate sandbox fix");
+      const msg = "Could not reach backend to validate sandbox fix";
+      setError(msg);
+      if (issueId) setIssueErrors((prev) => ({ ...prev, [issueId]: msg }));
     } finally {
       setValidatingByRunId((prev) => ({ ...prev, [agentRunId]: false }));
     }
   }
 
   // Open Pull Request on GitHub
-  async function handleCreatePR(agentRunId) {
+  async function handleCreatePR(agentRunId, issueId) {
     if (!agentRunId) return;
 
     setCreatingPRByRunId((prev) => ({ ...prev, [agentRunId]: true }));
     setError(null);
+    if (issueId) {
+      setIssueErrors((prev) => ({ ...prev, [issueId]: null }));
+    }
 
     try {
       const res = await fetch(
@@ -256,7 +278,9 @@ function App() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error?.message || "Could not create Pull Request on GitHub");
+        const msg = data.error?.message || "Could not create Pull Request on GitHub";
+        setError(msg);
+        if (issueId) setIssueErrors((prev) => ({ ...prev, [issueId]: msg }));
         return;
       }
 
@@ -265,7 +289,9 @@ function App() {
         [agentRunId]: data,
       }));
     } catch {
-      setError("Could not reach backend to create GitHub Pull Request");
+      const msg = "Could not reach backend to create GitHub Pull Request";
+      setError(msg);
+      if (issueId) setIssueErrors((prev) => ({ ...prev, [issueId]: msg }));
     } finally {
       setCreatingPRByRunId((prev) => ({ ...prev, [agentRunId]: false }));
     }
@@ -321,6 +347,7 @@ function App() {
           handleGenerateFix={handleGenerateFix}
           generatingFixId={generatingFixId}
           fixesByIssue={fixesByIssue}
+          issueErrors={issueErrors}
           handleValidate={handleValidate}
           validatingByRunId={validatingByRunId}
           validationsByRunId={validationsByRunId}
